@@ -8,6 +8,7 @@ import { type MongoClient } from 'mongodb';
 import { type ZodRawShape } from 'zod';
 
 import { type ToolRole } from '../config';
+import { describeCapability } from '../security/authorization';
 import { withDbGuard } from './utils/dbGuard';
 import { type SecureToolInput } from './utils/toolSecurity';
 
@@ -79,7 +80,7 @@ export function registerToolDefinitions(
             def.name,
             {
                 title: def.title,
-                description: def.description,
+                description: `${def.description}\n\n${describeCapability(def.requiredRole)}`,
                 inputSchema: def.inputSchema,
             },
             // The MCP SDK types the handler as `(args: Record<string, any>) => ...` while
