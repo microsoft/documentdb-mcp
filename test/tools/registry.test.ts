@@ -58,7 +58,7 @@ describe('tool registry', () => {
     });
 
     describe('registerToolDefinitions', () => {
-        it('forwards title/description/inputSchema verbatim and registers each definition once', async () => {
+        it('preserves title/inputSchema, appends capability guidance, and registers each definition once', async () => {
             setEnv();
             const { defineTool, registerToolDefinitions } = await import('../../src/tools/registry');
             const { server } = createFakeServer();
@@ -88,12 +88,18 @@ describe('tool registry', () => {
 
             const [firstName, firstConfig] = server.registerTool.mock.calls[0];
             expect(firstName).toBe('a');
-            expect(firstConfig).toMatchObject({ title: 'A', description: 'desc-a' });
+            expect(firstConfig).toMatchObject({
+                title: 'A',
+                description: expect.stringContaining('desc-a\n\nRequired tier: read.'),
+            });
             expect(firstConfig.inputSchema).toBe(defs[0].inputSchema);
 
             const [secondName, secondConfig] = server.registerTool.mock.calls[1];
             expect(secondName).toBe('b');
-            expect(secondConfig).toMatchObject({ title: 'B', description: 'desc-b' });
+            expect(secondConfig).toMatchObject({
+                title: 'B',
+                description: expect.stringContaining('desc-b\n\nRequired tier: read.'),
+            });
             expect(secondConfig.inputSchema).toBe(defs[1].inputSchema);
         });
 

@@ -48,7 +48,7 @@ describe('withDbGuard', () => {
         const result = await guarded({ connection_profile: 'dev' });
 
         expect(result.isError).toBe(true);
-        expect(result.content[0].text).toContain('Write tools are disabled by default');
+        expect(result.content[0].text).toContain('Write tools are disabled by server-global policy');
         expect(withClient).not.toHaveBeenCalled();
     });
 

@@ -39,14 +39,40 @@ export function assertAuthorized(requiredRole: ToolRole): void {
     }
 }
 
+const capabilityLabels: Record<ToolRole, { label: string; flag: string }> = {
+    read: { label: 'Read', flag: 'ENABLE_READ_TOOLS' },
+    write: { label: 'Write', flag: 'ENABLE_WRITE_TOOLS' },
+    management: { label: 'Management', flag: 'ENABLE_MANAGEMENT_TOOLS' },
+};
+
+function capabilityDisabledMessage(requiredRole: ToolRole): string {
+    const { label, flag } = capabilityLabels[requiredRole];
+    return (
+        `${label} tools are disabled by server-global policy (${flag}). ` +
+        'Ask the server operator whether this operation is authorized. ' +
+        'Changing tool arguments or retrying cannot enable this tier.'
+    );
+}
+
+/** Describes startup-configured global policy only, never a caller or selected profile's permissions. */
+export function describeCapability(requiredRole: ToolRole): string {
+    const state = config.capabilities[`${requiredRole}Tools`]
+        ? `Enabled by server-global policy (${capabilityLabels[requiredRole].flag}); this is not an access grant.`
+        : capabilityDisabledMessage(requiredRole);
+    return (
+        `Required tier: ${requiredRole}. ${state} ` +
+        'Caller authorization, profile/resource scope, backend permissions, and tool-specific policy independently apply.'
+    );
+}
+
 export function assertCapabilityEnabled(requiredRole: ToolRole): void {
     if (requiredRole === 'read' && !config.capabilities.readTools) {
-        throw new Error('Read tools are disabled by server configuration.');
+        throw new Error(capabilityDisabledMessage(requiredRole));
     }
     if (requiredRole === 'write' && !config.capabilities.writeTools) {
-        throw new Error('Write tools are disabled by default. Set ENABLE_WRITE_TOOLS=true to opt in.');
+        throw new Error(capabilityDisabledMessage(requiredRole));
     }
     if (requiredRole === 'management' && !config.capabilities.managementTools) {
-        throw new Error('Management tools are disabled by default. Set ENABLE_MANAGEMENT_TOOLS=true to opt in.');
+        throw new Error(capabilityDisabledMessage(requiredRole));
     }
 }
